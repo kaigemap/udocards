@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Udonarium 山札生成ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: #fafafa;
+            min-height: 100vh;
+            padding: 20px;
+            color: #09090b;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e4e4e7;
+            overflow: hidden;
+        }
+
+        .header {
+            background: #ffffff;
+            color: #09090b;
+            padding: 32px 24px;
+            text-align: center;
+            border-bottom: 1px solid #e4e4e7;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+        #loadZipBtn {
+            margin-right: 10px;
+        }
+
+        .header p {
+            font-size: 15px;
+            opacity: 0.95;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        /* two-column layout inside content */
+        .columns {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 40px;
+        }
+        .left, .right {
+            display: flex;
+            flex-direction: column;
+        }
+        .deck-list {
+            list-style: none;
+            padding-left: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e4e4e7;
+            border-radius: 6px;
+            background: #ffffff;
+        }
+        .deck-list li {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e4e4e7;
+            font-size: 14px;
+            color: #09090b;
+        }
+        .deck-list li:last-child { border-bottom: none; }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #09090b;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e4e4e7;
+        }
+
+        .upload-area {
+            border: 3px dashed #d4d4d8;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 150ms ease-in-out;
+            background: #ffffff;
+        }
+
+        .upload-area:hover {
+            background: #fafafa;
+            border-color: #09090b;
+        }
+
+        .upload-area:focus-within {
+            outline: 2px solid #09090b;
+            outline-offset: 2px;
+        }
+
+        .upload-area.dragover {
+            background: #fafafa;
+            border-color: #09090b;
+            transform: none;
+        }
+
+        .upload-area input:focus {
+            outline: none;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .upload-text {
+            font-size: 16px;
+            color: #09090b;
+            margin-bottom: 5px;
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: #71717a;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .preview-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #ffffff;
+            aspect-ratio: 1;
+            border: 1px solid #e4e4e7;
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-item .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 150ms ease-in-out, background 150ms ease-in-out;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .preview-item .remove-btn:hover {
+            background: #dc2626;
+        }
+
+        .preview-item .remove-btn:focus-visible {
+            outline: 2px solid white;
+            outline-offset: 2px;
+        }
+
+        .preview-item:hover .remove-btn {
+            opacity: 1;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #09090b;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e4e4e7;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            background: #ffffff;
+            color: #09090b;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #09090b;
+            box-shadow: none;
+        }
+
+        .back-image-preview {
+            margin-top: 15px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #ffffff;
+            max-width: 150px;
+            border: 1px solid #e4e4e7;
+        }
+
+        .back-image-preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .back-image-preview.empty {
+            width: 150px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #71717a;
+            font-size: 12px;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px 20px;
+            border: 1px solid #e4e4e7;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 150ms ease-in-out;
+            background: #ffffff;
+            color: #09090b;
+        }
+
+        button:focus-visible {
+            outline: 2px solid #09090b;
+            outline-offset: 2px;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .section-icon {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .btn-primary {
+            background: #09090b;
+            color: white;
+            border-color: #09090b;
+        }
+
+        .btn-primary:hover {
+            background: #1a1a1a;
+            border-color: #1a1a1a;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary:focus-visible {
+            outline: 2px solid #09090b;
+            outline-offset: 2px;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: #09090b;
+            border: 1px solid #e4e4e7;
+        }
+
+        .btn-secondary:hover {
+            background: #fafafa;
+            border-color: #d4d4d8;
+        }
+
+        .btn-secondary:focus-visible {
+            outline: 2px solid #09090b;
+            outline-offset: 2px;
+        }
+
+        .info-box {
+            background: #fafafa;
+            border-left: 4px solid #09090b;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #09090b;
+            margin-bottom: 20px;
+        }
+
+        .info-box strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #09090b;
+            font-weight: 600;
+        }
+
+        .info-box::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            background: #09090b;
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 8px;
+            border: 1px solid #e4e4e7;
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #71717a;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #09090b;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            border-left: 4px solid #dc2626;
+            padding: 15px;
+            border-radius: 6px;
+            color: #991b1b;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .success-message {
+            background: #f0fdf4;
+            border-left: 4px solid #16a34a;
+            padding: 15px;
+            border-radius: 6px;
+            color: #15803d;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: unset;
+            }
+
+            .stats {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <svg class="section-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M4 6h16v2H4zM4 11h16v2H4zM4 16h16v2H4z"/><path d="M4 4h2v16H4zM18 4h2v16h-2z"/>
+                </svg>
+                Udonarium 山札生成ツール
+            </h1>
+            <div style="margin-top:16px;">
+                <button class="btn-secondary" id="loadZipBtn" aria-label="山札ZIPを読み込む">ZIP読み込み</button>
+                <input type="file" id="inputZip" accept=".zip" style="display:none">
+            </div>
+            <p>複数の画像から簡単に Udonarium 互換の山札データを作成する Web ツール</p>
+        </div>
+
+        <div class="content">
+            <div id="successMessage"></div>
+            <div id="errorMessage"></div>
+
+            <!-- カラム分割 -->
+            <div class="columns">
+                <div class="left">
+                    <!-- 表面画像アップロード -->
+                    <div class="section">
+                        <div class="section-title">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+                    </svg>
+                    表面画像をアップロード
+                </div>
+                <div class="info-box">
+                    <strong>ドラッグ&ドロップまたはクリック</strong>
+                    複数の画像ファイルを選択できます。JPG、PNG、GIF形式に対応しています。
+                </div>
+                <div class="upload-area" id="uploadAreaFront">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 48px; height: 48px; color: #09090b;">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                    </div>
+                    <div class="upload-text">ここに画像をドラッグ&ドロップ</div>
+                    <div class="upload-hint">また、クリックして複数選択</div>
+                    <input type="file" id="inputFront" multiple accept="image/*">
+                </div>
+                <div class="preview-grid" id="previewGridFront"></div>
+                    </div> <!-- end front-upload section -->
+
+            <!-- 裏面画像設定 -->
+            <div class="section">
+                <!-- (left column) -->
+                <div class="section-title">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 3C6.48 3 2 6.82 2 11.5S6.48 20 12 20s10-3.82 10-8.5S17.52 3 12 3zm0 7.5H9v3h3v-3zm0-4H9v3h3v-3z"/>
+                    </svg>
+                    カード裏面を設定
+                </div>
+                <div class="info-box">
+                    <strong>共通の裏面画像を選択</strong>
+                    すべてのカードの裏面に使用される画像です。
+                </div>
+                <div class="form-group">
+                    <label for="backImageSource">裏面画像の設定方法</label>
+                    <select id="backImageSource">
+                        <option value="upload">画像をアップロード</option>
+                        <option value="url">外部URLを指定</option>
+                    </select>
+                </div>
+
+                <div id="backUploadContainer">
+                    <div class="upload-area" id="uploadAreaBack">
+                        <div class="upload-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 48px; height: 48px; color: #09090b;">
+                                <path d="M12 5v14M5 12h14"/>
+                            </svg>
+                        </div>
+                        <div class="upload-text">裏面画像をアップロード</div>
+                        <div class="upload-hint">1枚選択してください</div>
+                        <input type="file" id="inputBack" accept="image/*">
+                    </div>
+                    <div class="back-image-preview empty" id="backImagePreview">
+                        画像なし
+                    </div>
+                </div>
+
+                <div id="backUrlContainer" style="display: none;">
+                    <div class="form-group">
+                        <label for="backImageUrl">画像URL</label>
+                        <input type="text" id="backImageUrl" placeholder="https://example.com/back.jpg">
+                    </div>
+                    <div class="back-image-preview empty" id="backImagePreviewUrl">
+                        URLなし
+                    </div>
+                </div>
+            </div>
+
+                </div> <!-- end left -->
+                <div class="right">
+            <!-- 山札情報 -->
+                <div class="section-title">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2c-5.5 0-10 4.5-10 10s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.4 0-8-3.6-8-8s3.6-8 8-8 8 3.6 8 8-3.6 8-8 8zm0-13c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5z"/>
+                    </svg>
+                    山札情報
+                </div>
+                <div class="form-group">
+                    <label for="deckName">山札の名前</label>
+                    <input type="text" id="deckName" placeholder="例：オリジナルカード" value="">
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">表面画像数</div>
+                        <div class="stat-value" id="frontCount">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">カード総数</div>
+                        <div class="stat-value" id="cardCount">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">裏面画像</div>
+                        <div class="stat-value" id="backStatus">✕</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- カードサイズ設定 -->
+                <div class="section">
+                    <div class="form-group">
+                        <label for="cardSize">カードサイズ</label>
+                        <input type="number" id="cardSize" min="1" max="10" value="2">
+                    </div>
+                </div>
+
+                <!-- 山札一覧 -->
+                <div class="section">
+                    <div class="section-title">山札一覧</div>
+                    <ul id="deckList" class="deck-list"></ul>
+                </div>
+
+                <!-- ボタン群 -->
+            <div class="button-group">
+                <button class="btn-secondary" id="resetBtn" aria-label="リセット">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M7 10c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3zm0 5c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>
+                    </svg>
+                    リセット
+                </button>
+                <button class="btn-primary" id="downloadZipBtn" disabled aria-label="全ファイルをZIP出力">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="8 17 12 21 16 17"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"></path>
+                    </svg>
+                    ZIP出力
+                </button>
+            </div>
+        </div> <!-- end right -->
+            </div> <!-- end columns -->
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
