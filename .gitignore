@@ -1,0 +1,38 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Build
+node_modules/
+dist/
+build/
+
+# Temporary
+*.tmp
+*.temp
+~*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+
+# Local sample/test assets
+samples/
+downloads/
+tmp_extract/
+test.zip
+xml_*.zip
+front*.png
+back.png
