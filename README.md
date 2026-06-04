@@ -1,6 +1,6 @@
 # Udonarium 山札生成ツール
 
-**[🎴 ツールを使用する →](https://[your-github-username].github.io/udocards)**
+**[🎴 ツールを使用する →](https://kaigemap.github.io/udocards/)**
 
 [Udonarium](https://udonarium.app/)で使用する山札（カードデッキ）データを、簡単に作成できるWebツールです。
 
@@ -74,13 +74,13 @@
 1. このリポジトリをフォークします
 2. リポジトリ設定で GitHub Pages を有効にします
 3. メインブランチまたは gh-pages ブランチから公開
-4. `https://[your-username].github.io/udocards/` にアクセス
+4. `https://kaigemap.github.io/udocards/` にアクセス
 
 ### 方法2: ローカルで実行
 
 ```bash
 # リポジトリをクローン
-git clone https://github.com/[your-username]/udocards.git
+git clone https://github.com/kaigemap/udocards.git
 cd udocards
 
 # ローカルサーバーで実行（Python 3）
